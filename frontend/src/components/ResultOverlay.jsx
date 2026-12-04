@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import FinalActions from "./FinalActions";
 import { placesFrom, placeText } from "./places";
 
 // Text and badge colours for the first three places
@@ -10,11 +10,11 @@ const PLACE_STYLE = {
 };
 
 // rows = [{ name, you, detail, total, good, place }]
-//   place = the place to show. If a row has none, it is worked out from its total.
-//   good  = highlight the row when there is no place
-// lowerIsBetter = true when the smallest total is the best (Satte pe Satta)
+// matchOver = true when the whole game is finished: shows "Play one more round" and "Back to games"
+// onNext    = the round's "Next round" action (host only), used when the game is not finished
+// onRematch = starts a fresh game in the same room (used when matchOver is true)
 export default function ResultOverlay({
-  title, subtitle, rows, matchOver, isHost, onNext, lowerIsBetter = false,
+  title, subtitle, rows, matchOver, isHost, onNext, onRematch, lowerIsBetter = false,
 }) {
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(true);
@@ -66,9 +66,7 @@ export default function ResultOverlay({
               <span className="flex min-w-0 items-center gap-2">
                 {place && (
                   <span
-                    className={
-                      "shrink-0 rounded px-1.5 text-[11px] font-bold " + (style ? style.badge : "bg-gray-200")
-                    }
+                    className={"shrink-0 rounded px-1.5 text-[11px] font-bold " + (style ? style.badge : "bg-gray-200")}
                   >
                     {placeText(place)}
                   </span>
@@ -88,16 +86,14 @@ export default function ResultOverlay({
         })}
 
         {matchOver ? (
-          <Link to="/" className="mt-3 block rounded bg-green-700 p-2 font-semibold text-white">
-            Back to games
-          </Link>
-        ) : isHost ? (
+          <FinalActions onRematch={onRematch} />
+        ) : onNext && isHost ? (
           <button onClick={onNext} className="mt-3 w-full rounded bg-green-700 p-2 font-semibold text-white">
             Next round
           </button>
-        ) : (
+        ) : onNext ? (
           <p className="mt-3 text-sm text-gray-600">Waiting for the host...</p>
-        )}
+        ) : null}
 
         <button onClick={() => setOpen(false)} className="mt-2 text-xs text-gray-500 underline">
           View table

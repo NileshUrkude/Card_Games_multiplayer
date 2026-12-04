@@ -1,5 +1,5 @@
 import random
-
+from core.shuffle import strong_shuffle
 from core.base_game import BaseGame
 from core.cards import SUITS, five_three_two_deck
 
@@ -59,7 +59,7 @@ class FiveThreeTwoGame(BaseGame):
 
         # Deal 5 cards each now. The other 15 wait until trump is chosen.
         deck = five_three_two_deck()
-        random.shuffle(deck)
+        deck = strong_shuffle(deck)
         self.hands = [deck[i * 5:(i + 1) * 5] for i in range(3)]
         self.stock = deck[15:]
 

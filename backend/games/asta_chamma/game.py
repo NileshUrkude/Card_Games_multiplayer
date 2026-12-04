@@ -15,8 +15,7 @@ class AstaGame(BaseGame):
         # Doing it here means no value can be missing, even if start() has not run yet.
         self.mode = "single"                         # the room may change this to "team"
         self.steps = [[0] * board.TOKENS_PER_PLAYER for _ in self.seats]
-        self.has_cut = [[False] * board.TOKENS_PER_PLAYER for _ in self.seats]  # did this token cut an opponent?        self.skip_next = [False] * len(self.seats)   # team mode: a player must skip a turn
-        self.finished_order = []                     # seats in the order they finished
+        self.has_cut = [False] * len(self.seats)   # per player: after ANY token cuts, all 4 may go inside        self.finished_order = []                     # seats in the order they finished
         self.phase = "throw"                         # "throw", then "move", then "throw" again
         self.turn = 0                                # Blue starts
         self.mover = 0                               # who moves a token after the throw
@@ -86,7 +85,7 @@ class AstaGame(BaseGame):
 
             # A token may go from the outer ring into the inner ring only after it has cut
             entering_inner = step < board.INNER_START <= new_step
-            if entering_inner and not self.has_cut[seat][t]:
+            if entering_inner and not self.has_cut[seat]:
                 continue
 
             result.append(t)
@@ -132,7 +131,7 @@ class AstaGame(BaseGame):
         # The room sets self.mode ("single" or "team") before start() runs
         self.mode = getattr(self, "mode", "single")
         self.steps = [[0] * board.TOKENS_PER_PLAYER for _ in self.seats]  # step of each token
-        self.has_cut = [[False] * board.TOKENS_PER_PLAYER for _ in self.seats]  # did this token cut an opponent?
+        self.has_cut = [False] * len(self.seats)   # per player: after ANY token cuts, all 4 may go inside        self.finished_order = []                     # seats in the order they finished
         self.skip_next = [False] * len(self.seats)   # team mode: this player must skip a turn
         self.finished_order = []                     # seats in the order they finished
         self.phase = "throw"                         # "throw", then "move", then "throw" again
@@ -223,8 +222,7 @@ class AstaGame(BaseGame):
             cut = self.cut_at(seat, new_step, token)
             if cut:
                 extra = True                   # a cut gives an extra turn
-                self.has_cut[seat][token] = True   # this token may now go inside
-                text += " and CUT " + ", ".join(cut)
+                self.has_cut[seat] = True          # all of this player's tokens may now go inside                text += " and CUT " + ", ".join(cut)
 
         self.message = text
         self.last_extra = extra

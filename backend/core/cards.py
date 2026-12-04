@@ -1,4 +1,5 @@
 import random
+from core.shuffle import strong_shuffle
 
 SUITS = ["♠", "♥", "♦", "♣"]
 # Number value of face cards (used for sequence and scoring)
@@ -42,7 +43,7 @@ def shuffle_and_deal(cards, players):
     """Shuffle, then deal one card at a time around the table.
     If cards don't divide evenly, the first players get one extra."""
     cards = list(cards)
-    random.shuffle(cards)
+    cards = strong_shuffle(cards)
     hands = [[] for _ in range(players)]
     for i, card in enumerate(cards):
         hands[i % players].append(card)

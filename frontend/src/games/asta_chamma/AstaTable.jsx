@@ -189,13 +189,16 @@ export default function AstaTable({ room, send }) {
         : gs.ranking.includes(s) ? gs.ranking.indexOf(s) + 1 : undefined,
   }));
 
-  const title =
-    gs.mode === "team"
+  // Show the result when the game is over, and (in single mode) as soon as the first player finishes
+  const showResult = gs.match_over || (gs.mode === "single" && gs.ranking.length > 0);
+  const title = gs.match_over
+    ? gs.mode === "team"
       ? `Team ${gs.winners.includes(0) ? "A" : "B"} wins!`
-      : `${names[gs.winners[0]]} wins!`;
+      : `${names[gs.winners[0]]} wins!`
+    : `${names[gs.ranking[0]]} finished first!`;
 
   return (
-    <div className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-md">
 
       {/* The board. Small side padding so the board is as wide as possible. */}
       <div className="relative px-6 py-4">
@@ -221,8 +224,9 @@ export default function AstaTable({ room, send }) {
           );
         })}
 
-        {gs.match_over && (
+        {showResult  && (
           <ResultOverlay
+            key={gs.ranking.length}
             title={title}
             subtitle={
               gs.mode === "team"
@@ -230,9 +234,8 @@ export default function AstaTable({ room, send }) {
                 : "Everyone plays until all 4 tokens are home"
             }
             rows={rows}
-            matchOver={true}
-            isHost={false}
-            onNext={() => {}}
+            matchOver={gs.match_over}
+            onRematch={() => send({ action: "rematch" })}
           />
         )}
       </div>

@@ -153,6 +153,7 @@ export default function FiveThreeTwoTable({ room, send }) {
             subtitle={gs.match_over ? "Highest total wins" : "Green = met or beat the target"}
             rows={rows}
             matchOver={gs.match_over}
+            onRematch={() => send({ action: "rematch" })}
             isHost={room.is_host}
             onNext={() => send({ action: "next_round" })}
           />

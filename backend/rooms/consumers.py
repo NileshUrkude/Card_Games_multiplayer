@@ -103,6 +103,10 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         elif action == "pass" and engine and hasattr(engine, "apply_pass"):
             if not engine.apply_pass(self.seat):      # only allowed with no valid card
                 return
+        elif action == "rematch" and engine and getattr(engine, "match_over", False):
+            store.restart_game(room)      # same players, fresh game
+            delay = 1
+        
         elif action == "next_round" and engine and self.seat == 0:
             engine.next_round()
             delay = 1

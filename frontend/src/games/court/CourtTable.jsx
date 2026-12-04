@@ -155,6 +155,7 @@ export default function CourtTable({ room, send }) {
             subtitle={`${holderName} · target ${gs.target}`}
             rows={rows}
             matchOver={gs.match_over}
+            onRematch={() => send({ action: "rematch" })}
             isHost={room.is_host}
             onNext={() => send({ action: "next_round" })}
           />

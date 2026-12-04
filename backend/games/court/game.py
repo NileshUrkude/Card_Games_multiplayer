@@ -1,5 +1,5 @@
 import random
-
+from core.shuffle import strong_shuffle
 from core.base_game import BaseGame
 
 # ------------------------------------------------------------------
@@ -125,7 +125,7 @@ class CourtGame(BaseGame):
 
         # Deal one card at a time, round the table, starting with the Sarkari
         deck = make_deck()
-        random.shuffle(deck)
+        deck = strong_shuffle(deck)
         self.hands = [[] for _ in range(4)]
         for i, card in enumerate(deck):
             self.hands[(first + i) % 4].append(card)

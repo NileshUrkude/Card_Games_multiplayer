@@ -1,5 +1,6 @@
 from core.base_game import BaseGame
 from core.cards import full_deck, shuffle_and_deal
+from core.shuffle import strong_shuffle
 
 TOTAL_ROUNDS = 5
 
@@ -22,7 +23,8 @@ class SatteGame(BaseGame):
         if self.round > 0 and (not self.round_over or self.match_over):
             return  # can't start a new round before this one is finished
         self.round += 1
-        self.hands = shuffle_and_deal(full_deck(), len(self.seats))
+        deck = strong_shuffle(full_deck())        # the strong shuffle, before dealing
+        self.hands = shuffle_and_deal(deck, len(self.seats))
         self.layout = {}      # cards on the table, e.g. {"♠": {"low": 5, "high": 9}}
         self.played_by = {}   # card code -> seat that played it
         self.status = [""] * len(self.seats)  # small text under each name, like "Pass"

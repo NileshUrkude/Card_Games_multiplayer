@@ -4,6 +4,7 @@ import time
 from functools import lru_cache
 from itertools import combinations
 from math import ceil
+from core.shuffle import strong_shuffle
 
 from core.base_game import BaseGame
 
@@ -20,7 +21,7 @@ SUITS = ["♠", "♥", "♦", "♣"]
 MAX_GROUPS = 4
 MAX_ROUND_POINTS = 80
 DRAW_TIME = 60            # seconds to discard after drawing (human players only)
-MATCH_TARGET = 500        # the first player to reach this total wins the game
+MATCH_TARGET = 250        # the first player to reach this total wins the game
 
 def make_deck():
     """All 52 cards as text, like 'A♠' or '10♥'."""
@@ -100,8 +101,7 @@ class RummyGame(BaseGame):
         self.drawn_card = None
 
         deck = make_deck()
-        random.shuffle(deck)
-
+        deck = strong_shuffle(deck)
         # The 27th card (index 26) sets the Joker rank and stays beside the face-down pile
         self.joker_rank = rank_of(deck[26])
         self.indicator = deck[26]

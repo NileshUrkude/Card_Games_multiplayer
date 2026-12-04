@@ -244,7 +244,7 @@ export default function RummyTable({ room, send }) {
   const canDiscardBtn = canDiscard && sel.length === 1 && gs.my_ungrouped.includes(sel[0]);
 
   return (
-    <div className="relative mx-auto w-full max-w-md rounded-3xl bg-green-900 p-3 text-white shadow-inner">
+    <div className="relative mx-auto w-full max-w-xl rounded-3xl bg-green-900 p-3 text-white shadow-inner">
       {/* Header */}
       <div className="mb-2 flex items-center justify-between text-sm">
         <span className="font-bold">Rummy · Round {gs.round}</span>
@@ -302,7 +302,8 @@ export default function RummyTable({ room, send }) {
       {/* My row: groups and loose cards in ONE row.
           Each group has a green (valid) or red (not correct) line under it.
           No extra box, so the row does not grow. */}
-      <div className="mt-2 flex min-h-14 items-end overflow-x-auto pb-2 pt-4">        {groups.map((g, i) => {
+      <div className="mt-2 flex min-h-14 items-end overflow-x-auto pb-2 pt-4">        
+        {groups.map((g, i) => {
           const st = gs.my_group_status[i] || { ok: false, reason: "" };
           const zone = `group-${i}`;
           return (
@@ -313,14 +314,25 @@ export default function RummyTable({ room, send }) {
               onClick={(e) => {
                 if (!e.target.closest("[data-card]")) placeSelected({ to: "group", index: i });
               }}
-              className={"mr-3 flex shrink-0 cursor-pointer flex-col " + (over === zone ? "opacity-90" : "")}
+              className={"mr-4 flex shrink-0 cursor-pointer flex-col " + (over === zone ? "opacity-90" : "")}
             >
-              <div className="flex items-end">{g.map((c, k) => cardEl(c, k, -16))}</div>
+              <div className="flex items-end">{g.map((c, k) => cardEl(c, k, -14))}</div>
               <div className={"mt-1 h-1 rounded-full " + (st.ok ? "bg-green-500" : "bg-red-500")} />
+              {/* Takes every card of this group back to the loose cards */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  placeCards(g, { to: "loose" });
+                }}
+                className="mt-1 rounded bg-white/20 px-1 text-[9px] font-bold text-white"
+              >
+                ✕ Remove group
+              </button>
             </div>
           );
         })}
-
+        
         {/* Loose cards: same row. Tap the area to take selected cards out of their groups. */}
         <div
           data-drop="loose"
@@ -391,6 +403,7 @@ export default function RummyTable({ room, send }) {
           }
           rows={rows}
           matchOver={!!gs.match_over}
+          onRematch={() => send({ action: "rematch" })}
           isHost={room.is_host}
           onNext={() => send({ action: "next_round" })}
         />

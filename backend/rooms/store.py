@@ -154,3 +154,13 @@ def state_for(room, seat):
     if engine:
         state["game_state"] = engine.state_for(seat)
     return state
+
+def restart_game(room):
+    """Start a fresh game in the same room, with the same players and bots.
+    Only works when the last game has finished."""
+    engine = room.get("engine")
+    if not engine or not getattr(engine, "match_over", False):
+        return False
+    room["engine"] = None      # forget the finished game, so start_game builds a new one
+    start_game(room)
+    return True

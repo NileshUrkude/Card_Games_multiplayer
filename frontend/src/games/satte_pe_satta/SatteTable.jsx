@@ -147,6 +147,7 @@ export default function SatteTable({ room, send }) {
             subtitle={gs.match_over ? "Lowest total points wins" : gs.message}
             rows={rows}
             matchOver={gs.match_over}
+            onRematch={() => send({ action: "rematch" })}
             lowerIsBetter
             isHost={room.is_host}
             onNext={() => send({ action: "next_round" })}

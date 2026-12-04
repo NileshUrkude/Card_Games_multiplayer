@@ -193,6 +193,8 @@ export default function ChourailTable({ room, send }) {
   );
 
   // One group in the row. An empty group is not shown, so the row only shows cards.
+  // The coloured line under it: green = correct, red = wrong order, grey = not full.
+  // "✕ Remove group" takes every card of this group back to the dealt cards.
   const groupSeg = (i) => {
     const g = gs.my_arr[i] || [];
     if (g.length === 0) return null;
@@ -207,16 +209,25 @@ export default function ChourailTable({ room, send }) {
         onClick={(e) => {
           if (!e.target.closest("[data-card]")) tapZone(zone);
         }}
-        className={"mr-3 flex shrink-0 cursor-pointer flex-col " + (over === zone ? "opacity-90" : "")}
+        className={"mr-4 flex shrink-0 cursor-pointer flex-col " + (over === zone ? "opacity-90" : "")}
       >
-        <div className="flex min-h-[4.5rem] items-end">
-          {g.map((c, k) => cardEl(c, k, -20))}
-        </div>
+        <div className="flex min-h-[4.5rem] items-end">{g.map((c, k) => cardEl(c, k, -14))}</div>
         <div className={"mt-1 h-1 rounded-full " + line} />
+        {canEdit && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              placeCards(g, "pool");
+            }}
+            className="mt-1 rounded bg-white/20 px-1 text-[9px] font-bold text-white"
+          >
+            ✕ Remove group
+          </button>
+        )}
       </div>
     );
   };
-
   // The dealt cards: one row, sorted by the Sort button
   const poolSeg = () => (
     <div
@@ -335,7 +346,7 @@ export default function ChourailTable({ room, send }) {
   }
 
   return (
-    <div className="relative mx-auto w-full max-w-md rounded-3xl bg-green-900 p-3 text-white shadow-inner">
+    <div className="relative mx-auto w-full max-w-xl rounded-3xl bg-green-900 p-3 text-white shadow-inner">
       {/* Header */}
       <div className="mb-2 flex items-center justify-between text-sm">
         <span className="font-bold">Chourail · Deal {gs.deal_no}</span>

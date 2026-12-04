@@ -3,7 +3,7 @@ import random
 from collections import Counter
 from functools import lru_cache
 from itertools import combinations
-
+from core.shuffle import strong_shuffle
 from core.base_game import BaseGame
 
 # ------------------------------------------------------------------
@@ -171,7 +171,7 @@ class ChourailGame(BaseGame):
         self.leader = (self.deal_no - 1) % n      # the first player rotates each deal
 
         deck = make_deck()
-        random.shuffle(deck)
+        deck = strong_shuffle(deck)
         # 2 players use 26 cards (13 each). 4 players use all 52 cards (13 each).
         used = deck[:13 * n]
         self.hands = [used[i * 13:(i + 1) * 13] for i in range(n)]
