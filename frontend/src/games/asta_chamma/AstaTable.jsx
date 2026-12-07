@@ -71,8 +71,10 @@ function Chip({ color, big, clickable, onClick }) {
 
 export default function AstaTable({ room, send }) {
   const gs = room.game_state;
-  const names = room.seats;
-  const me = room.my_seat;
+  const names = room.plainSeats || room.seats;   // name · team, without the status
+  const statusText = room.statusText || [];      // red status under each name  const me = room.my_seat;
+  const me = room.my_seat;                       // ← this line must be here
+  // const n = names.length;
 
   // Turn the board so MY home is at the bottom of my screen.
   // Seat 2 (Orange) is the bottom player on the server, so we turn by the difference.
@@ -206,21 +208,29 @@ export default function AstaTable({ room, send }) {
 
         {names.map((n, s) => {
           const label = labelFor(s);
+          const status = statusText[s];
           return (
-            <span
+            <div
               key={s}
-              className={
-                label.place +
-                " z-10 whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-bold text-black"
-              }
-              style={{
-                background: gs.colors[s] + "40",
-                // Vertical names read from top to bottom on the left and right sides
-                writingMode: label.vertical ? "vertical-rl" : "horizontal-tb",
-              }}
+              className={label.place + " z-10 flex flex-col items-center gap-0.5"}
             >
-              {n}
-            </span>
+              <span
+                className="whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-bold text-black"
+                style={{
+                  background: gs.colors[s] + "40",
+                  // Vertical names read from top to bottom on the left and right sides
+                  writingMode: label.vertical ? "vertical-rl" : "horizontal-tb",
+                }}
+              >
+                {n}
+              </span>
+              {/* Red tag under the name when the player has left, is offline, or is slow */}
+              {status && (
+                <span className="whitespace-nowrap rounded bg-red-600 px-1 text-[9px] font-bold text-white shadow">
+                  {status}
+                </span>
+              )}
+            </div>
           );
         })}
 

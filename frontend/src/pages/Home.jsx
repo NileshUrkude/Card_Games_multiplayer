@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { getGames, cachedGames } from "../api";
+import MyRooms from "../components/MyRooms";
 
 // Games that are board games. They are shown in their own section at the bottom.
 const BOARD_GAMES = ["asta_chamma"];
@@ -88,7 +89,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-md p-6">
       <h1 className="mb-4 text-xl font-bold">Choose a game</h1>
-
+      <MyRooms />
       {status === "connecting" && games.length === 0 && (
         <p className="mb-4 rounded bg-yellow-100 p-3 text-center text-sm text-black">
           Connecting to the game server... the first visit after a break can take up to a minute.

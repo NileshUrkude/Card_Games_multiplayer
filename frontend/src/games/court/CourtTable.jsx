@@ -3,12 +3,9 @@ import ResultOverlay from "../../components/ResultOverlay";
 import TableSeats, { PlayerTag } from "../../components/TableSeats";
 import TrickArea from "../../components/TrickArea";
 
-// const SUITS = ["♠", "♥", "♣", "♦"];
-
 const isRed = (text) => text.includes("♥") || text.includes("♦");
 
-// Team A = seats 0 and 2, Team B = seats 1 and 3
-const teamOf = (seat) => (seat % 2 === 0 ? "Team A" : "Team B");
+// Team labels: seats 0 and 2 are Team 1, seats 1 and 3 are Team 2
 
 export default function CourtTable({ room, send }) {
   const gs = room.game_state;
@@ -24,7 +21,8 @@ export default function CourtTable({ room, send }) {
       : names[gs.target_holder];
 
   // Small text in each name label: team and tricks won by that team
-  const info = names.map((_, s) => `${teamOf(s)} · ${gs.tricks_won[s % 2]} tricks`);
+  // Tricks won by this player's team (the team name is already in the name label)
+  const info = names.map((_, s) => `${gs.tricks_won[s % 2]} tricks`);
 
   // Text under each name: Sarkari (starts play), target, passed, top bid
   const status = names.map((_, s) => {
@@ -39,7 +37,7 @@ export default function CourtTable({ room, send }) {
   // The hint line above my cards
   let hint = "Your cards";
   if (gs.phase === "score") {
-    hint = myTurn ? "Choose the winning score" : "Team A is choosing the winning score";
+    hint = myTurn ? "Choose the winning score" : "Team 1 is choosing the winning score";
   } else if (gs.phase === "bid") {
     hint = myTurn
       ? gs.highest === null
@@ -58,19 +56,20 @@ export default function CourtTable({ room, send }) {
 
   // Result pop-up: one row per team
   const rows = [0, 1].map((t) => ({
-    name: t === 0 ? "Team A (Player 1 + 3)" : "Team B (Player 2 + 4)",
+    name: t === 0 ? "Team 1 (Player 1 + 3)" : "Team 2 (Player 2 + 4)",
     you: me % 2 === t,
     detail: `${gs.round_points[t] > 0 ? "+" : ""}${gs.round_points[t]}`,
     total: gs.points[t],
     good: gs.round_points[t] > 0,
+    place: gs.points[t] >= gs.points[1 - t] ? 1 : 2,
   }));
 
   return (
     <div>
       {/* Team totals */}
       <div className="mb-2 grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded bg-blue-900 p-2 text-center text-white">Team A · {gs.points[0]} pts</div>
-        <div className="rounded bg-green-900 p-2 text-center text-white">Team B · {gs.points[1]} pts</div>
+        <div className="rounded bg-blue-900 p-2 text-center text-white">Team 1 · {gs.points[0]} pts</div>
+        <div className="rounded bg-green-900 p-2 text-center text-white">Team 2 · {gs.points[1]} pts</div>
       </div>
 
       {/* Round, winning score and trump */}
@@ -131,6 +130,8 @@ export default function CourtTable({ room, send }) {
               aceHigh
               playable={gs.phase === "play" ? gs.my_moves : []}
               onPlay={(code) => play(code)}
+              overlap
+              big
             />
           </div>
         }
@@ -149,15 +150,15 @@ export default function CourtTable({ room, send }) {
           <ResultOverlay
             title={
               gs.match_over
-                ? `${gs.winner_team === 0 ? "Team A" : "Team B"} wins the game!`
+                ? `${gs.winner_team === 0 ? "Team 1" : "Team 2"} wins the game!`
                 : `Round ${gs.round} finished`
             }
             subtitle={`${holderName} · target ${gs.target}`}
             rows={rows}
             matchOver={gs.match_over}
-            onRematch={() => send({ action: "rematch" })}
             isHost={room.is_host}
             onNext={() => send({ action: "next_round" })}
+            onRematch={() => send({ action: "rematch" })}
           />
         )}
       </TableSeats>

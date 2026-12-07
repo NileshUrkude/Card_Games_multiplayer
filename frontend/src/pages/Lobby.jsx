@@ -1,13 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { roomSocketUrl } from "../api";
-import FiveThreeTwoTable from "../games/five_three_two/FiveThreeTwoTable";
+import Loader from "../components/Loader";
+import RoomBar from "../components/RoomBar";
+import WaitingSeats from "../components/WaitingSeats";
+import { displayRoom } from "../components/roomLabels";
 import SatteTable from "../games/satte_pe_satta/SatteTable";
+import FiveThreeTwoTable from "../games/five_three_two/FiveThreeTwoTable";
 import AstaTable from "../games/asta_chamma/AstaTable";
 import CourtTable from "../games/court/CourtTable";
-import WaitingSeats from "../components/WaitingSeats";
 import RummyTable from "../games/rummy/RummyTable";
 import ChourailTable from "../games/chourail/ChourailTable";
+
+// Which table screen belongs to which game
+const TABLES = {
+  satte_pe_satta: SatteTable,
+  five_three_two: FiveThreeTwoTable,
+  asta_chamma: AstaTable,
+  court: CourtTable,
+  rummy: RummyTable,
+  chourail: ChourailTable,
+};
 
 export default function Lobby() {
   const { code } = useParams();
@@ -22,21 +35,59 @@ export default function Lobby() {
       navigate("/");
       return;
     }
+
     const ws = new WebSocket(roomSocketUrl(code, playerId));
     socket.current = ws;
-    ws.onmessage = (e) => setRoom(JSON.parse(e.data));
+    let pingTimer = null;
+
+    ws.onopen = () => {
+      // Every 5 seconds, ask the server to answer, so we can measure the delay
+      const ping = () => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ action: "ping", t: Date.now() }));
+        }
+      };
+      ping();
+      pingTimer = setInterval(ping, 5000);
+    };
+
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.type === "pong") {
+        // Report the measured delay to the server, which shows it next to our name
+        const ms = Date.now() - msg.t;
+        ws.send(JSON.stringify({ action: "latency", ms }));
+        return;
+      }
+      setRoom(msg);
+    };
+
     ws.onclose = () => {
       if (socket.current === ws) setLost(true);
     };
-    return () => ws.close();
+
+    return () => {
+      clearInterval(pingTimer);
+      ws.close();
+    };
   }, [code, navigate]);
 
   // Send a message to the server, like { action: "start" }
-  const send = (msg) => socket.current.send(JSON.stringify(msg));
+  const send = (msg) => {
+    if (socket.current && socket.current.readyState === WebSocket.OPEN) {
+      socket.current.send(JSON.stringify(msg));
+    }
+  };
 
-  // Disconnected: the room is still kept on the server, and this browser remembers
-  // who you are, so one refresh continues the game.
-  if (lost)
+  // Leave the room: the server frees the place (or a bot takes it during a game)
+  function leave() {
+    if (!window.confirm("Leave this room? You can come back from Home → My rooms.")) return;
+    send({ action: "leave" });
+    socket.current = null;
+    navigate("/");
+  }
+
+  if (lost) {
     return (
       <div className="p-6 text-center">
         <p className="mb-2 font-semibold text-red-600">Disconnected</p>
@@ -49,19 +100,17 @@ export default function Lobby() {
         </button>
       </div>
     );
+  }
 
-if (!room) return <p className="p-6">Connecting...</p>;
+  if (!room) return <Loader text="Connecting to the room..." />;
+
+  const Table = room.started ? TABLES[room.game] : null;
 
   return (
-    <div className="mx-auto max-w-lg p-4">
-      <h1 className="mb-3 text-2xl font-bold">{room.game_name}</h1>
-      {!room.solo && (
-        <p className="mb-4">
-          Room code: <b className="text-xl tracking-widest">{room.code}</b>
-        </p>
-      )}
-      
-      {/* Waiting room (before the game starts) */}
+    <div className="mx-auto w-full max-w-2xl p-4">
+      <RoomBar room={room} onLeave={leave} />
+
+      {/* Waiting room: before the game starts */}
       {!room.started && (
         <>
           <WaitingSeats room={room} />
@@ -70,32 +119,19 @@ if (!room) return <p className="p-6">Connecting...</p>;
               onClick={() => send({ action: "start" })}
               className="mt-3 w-full rounded bg-green-700 p-3 text-white"
             >
-              Start game (empty seats become bots)
+              Start game (empty places become bots)
             </button>
           ) : (
-            <p className="mt-3 text-gray-600">Waiting for the host to start...</p>
+            <p className="mt-3 text-center text-gray-600">Waiting for the host to start...</p>
           )}
         </>
       )}
 
-      {/* Game screens: one per game */}
-      {room.started && room.game === "satte_pe_satta" && (
-        <SatteTable room={room} send={send} />
-      )}
-      {room.started && room.game === "five_three_two" && (
-        <FiveThreeTwoTable room={room} send={send} />
-      )}
-      {room.started && room.game === "asta_chamma" && (
-        <AstaTable room={room} send={send} />
-      )}
-      {room.started && room.game === "court" && (
-        <CourtTable room={room} send={send} />
-      )}
-      {room.started && room.game === "rummy" && (
-        <RummyTable room={room} send={send} />
-      )}
-      {room.started && room.game === "chourail" && (
-        <ChourailTable room={room} send={send} />
+      {/* The game table. The wrapper gives every game the same maximum width on desktop. */}
+      {Table && (
+        <div className="[&>div]:!max-w-2xl">
+          <Table room={displayRoom(room)} send={send} />
+        </div>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { getGames, cachedGames, createRoom, savePlayer } from "../api";
+import RulesButton from "../components/RulesButton";
 
 export default function GameMenu() {
   const { gameId } = useParams();
@@ -43,6 +44,9 @@ export default function GameMenu() {
     <div className="mx-auto max-w-md p-6 text-center">
       <div className="text-5xl">{game.icon}</div>
       <h1 className="mb-6 text-2xl font-bold">{game.name}</h1>
+      <div className="mb-4 flex justify-center">
+        <RulesButton gameId={gameId} />
+      </div>
       {error && <p className="mb-3 text-red-600">{error}</p>}
 
       {isAsta ? (

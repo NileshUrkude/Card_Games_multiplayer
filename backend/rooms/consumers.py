@@ -1,8 +1,8 @@
 import asyncio
 from urllib.parse import parse_qs
 
-from channels.generic.websocket import AsyncJsonWebsocketConsumer  # type: ignore[import-not-found]
-from channels.layers import get_channel_layer  # type: ignore[import-not-found]
+from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from channels.layers import get_channel_layer
 
 from core.bot import choose_move
 
@@ -27,7 +27,6 @@ async def drive(room, delay=0):
 
     while engine:
         if getattr(engine, "hold", False):
-            # A card was just played: keep it on screen, then move on
             await asyncio.sleep(getattr(engine, "hold_for", 1))
             engine.advance()
             await broadcast(room)
@@ -35,7 +34,7 @@ async def drive(room, delay=0):
         elif not engine.round_over and is_bot_turn(engine):
             phase = getattr(engine, "phase", "play")
             if phase != "play":
-                await asyncio.sleep(1)   # a short pause so you can see what happens
+                await asyncio.sleep(1)
 
             seat = engine.turn
             if hasattr(engine, "apply_pass") and not engine.legal_moves(seat):
@@ -48,13 +47,12 @@ async def drive(room, delay=0):
                 await asyncio.sleep(1)
 
         elif getattr(engine, "deadline", None) is not None and not engine.round_over:
-            # A human has drawn and must discard: count down, once a second
             await asyncio.sleep(1)
             engine.tick()
             await broadcast(room)
 
         else:
-            break   # nothing to do: a human's turn, or the round is over
+            break
 
 
 def kick(room, delay=0):
@@ -68,25 +66,27 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         self.code = self.scope["url_route"]["kwargs"]["code"].upper()
         query = parse_qs(self.scope["query_string"].decode())
-        player_id = query.get("player", [""])[0]
+        self.player_id = query.get("player", [""])[0]
 
         # Only players who joined this room may connect
         self.room = store.ROOMS.get(self.code)
-        self.seat = store.seat_of(self.room, player_id) if self.room else None
+        self.seat = store.seat_of(self.room, self.player_id) if self.room else None
         if self.seat is None:
             await self.close()
             return
 
-        # Everyone in the room listens to the same "group"
         self.group = f"room_{self.code}"
         await self.channel_layer.group_add(self.group, self.channel_name)
         await self.accept()
+        store.set_online(self.room, self.seat, True)   # this player is connected now
         await broadcast(self.room)
-        kick(self.room, delay=1)   # a bot may have the first turn (solo game)
+        kick(self.room, delay=1)
 
     async def disconnect(self, code):
         if hasattr(self, "group"):
             await self.channel_layer.group_discard(self.group, self.channel_name)
+            store.set_online(self.room, self.seat, False)   # shows "offline" next to the name
+            await broadcast(self.room)
 
     async def receive_json(self, content):
         action = content.get("action")
@@ -94,27 +94,41 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         engine = room.get("engine")
         delay = 0
 
-        if action == "start" and self.seat == 0:      # host starts the game
+        # Connection check: the browser sends "ping" and we answer "pong" to measure the delay
+        if action == "ping":
+            await self.send_json({"type": "pong", "t": content.get("t")})
+            return
+        if action == "latency":
+            store.set_latency(room, self.seat, content.get("ms"))
+            await broadcast(room)
+            return
+        if action == "leave":
+            store.leave_room(room, self.player_id)
+            kick(room)                  # a bot may now have to play this place
+            await broadcast(room)
+            await self.close()
+            return
+
+        if action == "start" and self.seat == 0:
             store.start_game(room)
             delay = 1
-        elif action == "play" and engine:             # a card, a choice, or a Rummy action
+        elif action == "play" and engine:
             if not engine.apply_move(self.seat, content.get("card")):
                 return
         elif action == "pass" and engine and hasattr(engine, "apply_pass"):
-            if not engine.apply_pass(self.seat):      # only allowed with no valid card
+            if not engine.apply_pass(self.seat):
                 return
         elif action == "rematch" and engine and getattr(engine, "match_over", False):
-            store.restart_game(room)      # same players, fresh game
+            store.restart_game(room)
             delay = 1
-        
         elif action == "next_round" and engine and self.seat == 0:
             engine.next_round()
             delay = 1
         else:
             return
 
-        await broadcast(room)        # everyone sees the change at once
-        kick(room, delay)            # the clock handles the waiting, the bots and the timer
+        await broadcast(room)
+        kick(room, delay)
 
     async def room_update(self, event):
         """Runs once per connected player, so each gets their own private view."""
