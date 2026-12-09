@@ -150,8 +150,9 @@ export default function ChourailTable({ room, send }) {
     if (zone === "pool" || zone.startsWith("g-")) placeCards([card], zone);
   }
 
-  // Press a card. Moving it a little starts a drag. Lifting without moving selects or unselects it.
-  function pressCard(e, card) {
+  // Press a card. Moving it a little starts a drag. A tap runs onTap when given,
+  // otherwise it selects or unselects the card.
+  function pressCard(e, card, onTap) {
     if (!canEdit) return;
     const startX = e.clientX;
     const startY = e.clientY;
@@ -171,6 +172,8 @@ export default function ChourailTable({ room, send }) {
         dropOn(card, zoneAt(ev.clientX, ev.clientY));
         setDrag(null);
         setOver(null);
+      } else if (onTap) {
+        onTap();
       } else {
         setSelected((s) => (s.includes(card) ? s.filter((c) => c !== card) : [...s, card]));
       }
@@ -192,9 +195,9 @@ export default function ChourailTable({ room, send }) {
     </div>
   );
 
-  // One group in the row. An empty group is not shown, so the row only shows cards.
-  // The coloured line under it: green = correct, red = wrong order, grey = not full.
-  // "✕ Remove group" takes every card of this group back to the dealt cards.
+  // One group in the row: its name above, small cards, and a coloured line under.
+  // Tap a card in the group to send it back to the dealt cards. Drag works too.
+  // "Remove" clears the whole group.
   const groupSeg = (i) => {
     const g = gs.my_arr[i] || [];
     if (g.length === 0) return null;
@@ -209,9 +212,24 @@ export default function ChourailTable({ room, send }) {
         onClick={(e) => {
           if (!e.target.closest("[data-card]")) tapZone(zone);
         }}
-        className={"mr-4 flex shrink-0 cursor-pointer flex-col " + (over === zone ? "opacity-90" : "")}
+        className={"mr-3 flex shrink-0 cursor-pointer flex-col " + (over === zone ? "opacity-90" : "")}
       >
-        <div className="flex min-h-[4.5rem] items-end">{g.map((c, k) => cardEl(c, k, -14))}</div>
+        <p className="mb-0.5 text-center text-[9px] font-bold text-yellow-200">
+          {check.names[i] || `Group ${i + 1}`}
+        </p>
+        <div className="flex items-end">
+          {g.map((c, k) => (
+            <div
+              key={c}
+              data-card
+              onPointerDown={(e) => pressCard(e, c, () => placeCards([c], "pool"))}
+              className={"shrink-0 touch-none select-none " + (drag && drag.card === c ? "opacity-40" : "")}
+              style={{ marginLeft: k === 0 ? 0 : -12 }}
+            >
+              <Card code={c} size="xs" style={{ width: 28, height: 42 }} />
+            </div>
+          ))}
+        </div>
         <div className={"mt-1 h-1 rounded-full " + line} />
         {canEdit && (
           <button
@@ -220,15 +238,16 @@ export default function ChourailTable({ room, send }) {
               e.stopPropagation();
               placeCards(g, "pool");
             }}
-            className="mt-1 rounded bg-white/20 px-1 text-[9px] font-bold text-white"
+            className="mt-1 rounded bg-white/20 px-2 text-[9px] font-bold text-white"
           >
-            ✕ Remove group
+            Remove
           </button>
         )}
       </div>
     );
   };
-  // The dealt cards: one row, sorted by the Sort button
+  
+// The dealt cards: one row, sorted by the Sort button
   const poolSeg = () => (
     <div
       data-drop="pool"

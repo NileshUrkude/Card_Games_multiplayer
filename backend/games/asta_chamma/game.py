@@ -227,9 +227,14 @@ class AstaGame(BaseGame):
         self.message = text
         self.last_extra = extra
         self.hold = True
-        # Wait for the moving token to slide, plus the cut token's slide back home
         self.hold_for = 1.0 + 0.2 * self.throw_value + 0.18 * self.cut_distance
         self.pending = "after_move"
+        
+        # The only human finished first: play the bots to the end at once
+        humans = [s for s in range(len(self.seats)) if not self.seats[s].get("bot")]
+        if (self.mode == "single" and len(self.finished_order) == 1
+                and not self.seats[seat].get("bot") and len(humans) == 1):
+            self.fast_forward()
 
     def cut_at(self, seat, step, token):
         """Cut every opponent token on this house.
@@ -329,6 +334,42 @@ class AstaGame(BaseGame):
         return done
 
     # ---------- the bots ----------
+    def fast_forward(self):
+        """Play the remaining bot turns at once, until the game is over.
+        Used when the only human player has finished first."""
+        guard = 0
+        while not self.match_over and guard < 5000:
+            guard += 1
+            seat = self.turn
+            if self.finished_single(seat):
+                self.turn = (seat + 1) % len(self.seats)
+                continue
+
+            # Throw for this seat
+            self.do_throw(seat)
+            self.hold = False
+            self.pending = None
+
+            if self.valid_tokens(self.mover, self.throw_value):
+                token = int(self.bot_move(self.mover))
+                self.do_move(self.mover, token)
+                self.hold = False
+                self.pending = None
+                extra = self.last_extra
+            else:
+                extra = self.throw_extra
+
+            if self.check_game_over():
+                break
+            if extra and not self.finished_single(self.throw_seat):
+                self.phase = "throw"
+                self.turn = self.throw_seat
+            else:
+                self.next_turn()
+
+        self.hold = False
+        self.pending = None
+
 
     def bot_move(self, seat):
         """A simple bot. It throws when it can. For a token, it picks in this order:

@@ -49,9 +49,7 @@ def make_code():
 
 
 def _new_seat(name, player_id, device):
-    """One human's place.
-    online = connected right now. ms = last measured delay.
-    left = left during a game (a bot plays this place until they come back)."""
+    """One human's place. ms = last measured delay, left = left during a game."""
     return {"player_id": player_id, "name": name, "device": device,
             "online": True, "ms": None, "left": False}
 
@@ -65,18 +63,27 @@ def _name_taken(room, name):
     )
 
 
+def _seat_of_device(room, device):
+    """The place this device holds now (or left during a game). None if it holds none."""
+    if not device:
+        return None
+    for i, s in enumerate(room["seats"]):
+        if s and s.get("device") == device:
+            return i
+    return None
+
+
 def create_room(game, name, solo=False, mode="single", seat=0, device=""):
     """Make a room. solo=True means 'play with bots' and starts at once.
     seat = the place the creator picks (team rooms only)."""
     code = make_code()
     player_id = str(uuid.uuid4())
     me = _new_seat(name, player_id, device)
-    room = {"code": code, "game": game, "solo": solo, "mode": mode, "reserved": {}}
+    room = {"code": code, "game": game, "solo": solo, "mode": mode}
 
     size = room_size(game, mode)
     room["seats"] = [None] * size
     if solo:
-        # Play with bots: I take the first place, bots take the rest
         bots = [{"player_id": None, "name": f"Bot {i}", "bot": True}
                 for i in range(1, minimum_players(room))]
         room["seats"] = [me] + bots
@@ -90,54 +97,42 @@ def create_room(game, name, solo=False, mode="single", seat=0, device=""):
     return code, player_id
 
 
-def _restore_index(room, device):
-    """The place this device had before, or None."""
-    for i, s in enumerate(room["seats"]):
-        if s and s.get("device") == device and (s.get("left") or s.get("player_id")):
-            return i
-    if device in room["reserved"]:
-        return room["reserved"][device]["seat"]
-    return None
-
-
 def rejoin_room(room, device):
-    """Give this device its old place back. Returns (player_id, error)."""
-    idx = _restore_index(room, device)
+    """Give this device its place back in a game that is running. Returns (player_id, error)."""
+    if not room.get("engine"):
+        return None, "The game has not started yet"
+    if getattr(room["engine"], "match_over", False):
+        return None, "This game is over"
+
+    idx = _seat_of_device(room, device)
     if idx is None:
         return None, "No place to rejoin in this room"
 
     seat = room["seats"][idx]
-    if seat is None:
-        # It left before the game started, and the place is still free
-        name = room["reserved"].pop(device, {"name": "Player"})["name"]
-        player_id = str(uuid.uuid4())
-        room["seats"][idx] = _new_seat(name, player_id, device)
-        return player_id, None
-
+    player_id = str(uuid.uuid4())
     if seat.get("left"):
-        # It left during a game: take the place back from the bot
-        player_id = str(uuid.uuid4())
+        # It left during the game: take the place back from the bot
         seat.update({"player_id": player_id, "left": False, "bot": False,
-                     "online": True, "device": device})
-        return player_id, None
-
-    if seat.get("device") == device and seat.get("player_id"):
-        # The same browser is still in the room (for example, in a new tab)
-        return seat["player_id"], None
-
-    return None, "Your place has been taken by someone else"
+                     "online": True, "ms": None})
+    else:
+        seat.update({"player_id": player_id, "online": True, "ms": None})
+    return player_id, None
 
 
 def join_room(code, name, seat=None, device=""):
     """Join a room. Returns (player_id, error).
-    A device that was in the room before gets its old place back.
+    A device that is already in the room gets its place back.
     In team rooms, 'seat' is the place picked. Otherwise the first free place is used."""
     room = ROOMS.get(code)
     if room is None:
         return None, "Room not found"
 
-    if device and _restore_index(room, device) is not None:
-        return rejoin_room(room, device)
+    idx = _seat_of_device(room, device)
+    if idx is not None:
+        if room.get("engine"):
+            return rejoin_room(room, device)
+        # Not started yet: the same browser is still in its place
+        return room["seats"][idx]["player_id"], None
 
     if room.get("engine"):
         return None, "This game has already started"
@@ -164,24 +159,24 @@ def join_room(code, name, seat=None, device=""):
 
 
 def leave_room(room, player_id):
-    """A player leaves. Before the game starts, the place is freed but kept for their device.
+    """A player leaves. Before the game starts, the place is freed.
     During a game, a bot plays their place until they come back."""
     idx = seat_of(room, player_id)
     if idx is None:
         return False
     s = room["seats"][idx]
     if room.get("engine"):
-        s.update({"left": True, "bot": True, "player_id": None, "online": False})
+        s.update({"left": True, "bot": True, "player_id": None, "online": False, "ms": None})
     else:
-        if s.get("device"):
-            room["reserved"][s["device"]] = {"seat": idx, "name": s["name"]}
         room["seats"][idx] = None
     return True
 
 
 def set_online(room, idx, value):
+    """Connected or not. The delay is cleared, so it is measured again on the next ping."""
     if idx is not None and idx < len(room["seats"]) and room["seats"][idx]:
         room["seats"][idx]["online"] = value
+        room["seats"][idx]["ms"] = None
 
 
 def set_latency(room, idx, ms):
@@ -223,6 +218,7 @@ def seat_of(room, player_id):
 def room_state(room):
     """What we send to the browser (names only, no secret ids)."""
     info = GAMES[room["game"]]
+    engine = room.get("engine")
     return {
         "code": room["code"],
         "game": room["game"],
@@ -233,6 +229,8 @@ def room_state(room):
         "solo": room.get("solo", False),
         "mode": room.get("mode", "single"),
         "teams": is_team_room(room),
+        "started": engine is not None,
+        "over": bool(getattr(engine, "match_over", False)),
     }
 
 
@@ -276,7 +274,6 @@ def state_for(room, seat):
     state["my_seat"] = seat
     state["is_host"] = seat == 0
     engine = room.get("engine")
-    state["started"] = engine is not None
     if engine:
         state["game_state"] = engine.state_for(seat)
     return state

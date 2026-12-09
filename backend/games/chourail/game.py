@@ -152,6 +152,7 @@ class ChourailGame(BaseGame):
     # ---------- setting up ----------
 
     def start(self):
+        self.target = 1000 if len(self.seats) == 4 else 500   # 4 players: 1000, 2 players: 500
         n = len(self.seats)
         self.totals = [0] * n            # points over all deals
         self.deal_no = 0
@@ -321,9 +322,7 @@ class ChourailGame(BaseGame):
 
     def finish_round(self):
         """Find the round winner and give them every point played.
-        Then check the target at once:
-        - if someone's total has reached TARGET (500), the game ends now,
-        - otherwise the next round or deal starts after a short pause."""
+        Then check the target at once: if someone has reached it, the game ends."""
         n = len(self.seats)
         r = self.round - 1
 
@@ -345,7 +344,7 @@ class ChourailGame(BaseGame):
         running = self.running_totals()
         top = max(running)
 
-        if top >= TARGET:
+        if top >= self.target:
             # The first to reach the target wins. If two reach it in the same round,
             # the higher total wins, and a tie goes to the round winner.
             winners = [s for s in range(n) if running[s] == top]
@@ -355,23 +354,22 @@ class ChourailGame(BaseGame):
             self.match_over = True
             self.set_phase("final")
             self.message = (" & ".join(self.name(s) for s in winners)
-                            + f" reached {TARGET} first. Game over!")
+                            + f" reached {self.target} first. Game over!")
             return
 
         if self.round < ROUNDS:
-            # More rounds in this deal: a short pause, then the next round starts by itself
             self.set_phase("round_result")
             self.hold = True
             self.hold_for = 3.0
             self.pending = "next"
             return
 
-        # The deal is finished and nobody has reached the target: next deal after a pause
         self.set_phase("deal_result")
         self.message = f"Deal {self.deal_no} finished. The next deal starts automatically."
         self.hold = True
         self.hold_for = 4.0
         self.pending = "next"
+        
     # ---------- the 1 second hold ----------
 
     def advance(self):
@@ -439,7 +437,7 @@ class ChourailGame(BaseGame):
             "round_pts": self.round_pts,
             "deal_pts": [sum(self.round_pts[k][s] for k in range(ROUNDS)) for s in range(n)],
             "totals": self.totals,
-            "target": TARGET,
+            "target": self.target,
             "match_over": self.match_over,
             "winners": self.final_winners if self.match_over else [],
             "hold": self.hold,

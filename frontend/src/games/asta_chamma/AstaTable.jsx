@@ -43,26 +43,28 @@ function stepToward(shown, target) {
   return changed ? next : shown;
 }
 
-// One token: a coloured circle with a white star icon (no number).
-// "big" = normal size. "small" = shrunk in a crowded house, but still visible.
+// One token: a coloured circle with a white star.
+// size = "single" (alone in its house) or "group" (shares the house, so smaller).
 // A clickable token glows and can be touched to move.
-function Chip({ color, big, clickable, onClick }) {
-  const size = big
-    ? "h-5 w-5 min-w-[1.25rem] border-2 sm:h-6 sm:w-6 sm:min-w-[1.5rem]"
-    : "h-3 w-3 min-w-[0.75rem] border";
+function Chip({ color, size, clickable, onClick }) {
+  const box =
+    size === "single"
+      ? "h-5 w-5 border-2 sm:h-6 sm:w-6"
+      : "h-3 w-3 border sm:h-3.5 sm:w-3.5";
+  const star = size === "single" ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-2 w-2";
   return (
     <button
       type="button"
       disabled={!clickable}
       onClick={onClick}
       className={
-        "m-px inline-flex shrink-0 items-center justify-center rounded-full border-white p-0 shadow " +
-        size + " " +
-        (clickable ? "cursor-pointer ring-4 ring-yellow-300 animate-pulse" : "cursor-default")
+        "inline-flex shrink-0 items-center justify-center rounded-full border-white p-0 shadow " +
+        box + " " +
+        (clickable ? "cursor-pointer ring-2 ring-yellow-300 animate-pulse" : "cursor-default")
       }
       style={{ background: color }}
     >
-      <svg viewBox="0 0 24 24" className={big ? "h-2.5 w-2.5 sm:h-3 sm:w-3" : "h-1.5 w-1.5"} fill="white">
+      <svg viewBox="0 0 24 24" className={star} fill="white">
         <path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.8 5.8 21.2l1.6-7L2 9.5l7.1-.6z" />
       </svg>
     </button>
@@ -134,45 +136,48 @@ export default function AstaTable({ room, send }) {
   const cells = grid.flatMap((row, r) =>
     row.map((cell, c) => {
       const centre = r === 2 && c === 2;
-      const crowded = cell.tokens.length > 1;
+      const shared = cell.tokens.length > 1;   // more than one token in this house
       return (
         <div
           key={`${r}-${c}`}
           className={
-            "relative flex aspect-square min-w-0 flex-wrap content-center items-center justify-center border border-amber-900 " +
+            "relative grid aspect-square min-w-0 place-items-center overflow-hidden border border-amber-900 " +
             (centre ? "rounded-full bg-amber-100" : "rounded bg-orange-50")
           }
-          // A home gets a light tint of its owner's colour (40 = about 25% strength)
+          // A home gets a light tint of its owner's colour
           style={cell.owner !== null ? { background: gs.colors[cell.owner] + "40" } : undefined}
         >
           {/* Cross mark on a home = safe house */}
           {cell.owner !== null && (
-            <span className="absolute text-xl font-black opacity-20">✕</span>
+            <span className="pointer-events-none absolute text-xl font-black opacity-20">✕</span>
           )}
           {centre && cell.tokens.length === 0 && (
             <span className="text-[9px] font-bold">FINISH</span>
           )}
-          {cell.tokens.map(({ seat, t }) => {
-            // A token glows only if it is mine and I may move it now
-            // A finished token (in the centre) can never move, so it never glows
-            const clickable =
-              moveNow && seat === me && gs.my_moves.includes(String(t)) && gs.positions[me][t] !== "finish";            // the player whose turn it is. Other tokens in a crowded house shrink.
-            const big = !crowded || clickable || seat === gs.turn;
-            return (
-              <Chip
-                key={`${seat}-${t}`}
-                color={gs.colors[seat]}
-                big={big}
-                clickable={clickable}
-                onClick={() => play(String(t))}
-              />
-            );
-          })}
+
+          {/* Tokens sit in a fixed grid inside the house, so they never spill out or move the board */}
+          {cell.tokens.length > 0 && (
+            <div className={"relative grid place-items-center " + (shared ? "grid-cols-2 gap-px" : "grid-cols-1")}>
+              {cell.tokens.map(({ seat, t }) => {
+                const clickable =
+                  moveNow && seat === me && gs.my_moves.includes(String(t)) && gs.positions[me][t] !== "finish";
+                return (
+                  <Chip
+                    key={`${seat}-${t}`}
+                    color={gs.colors[seat]}
+                    size={shared ? "group" : "single"}
+                    clickable={clickable}
+                    onClick={() => play(String(t))}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
       );
     })
   );
-
+  
   // Places: team mode, the winning team is 1st. Single mode, the finish order sets the place.
   const rows = names.map((n, s) => ({
     name: n,

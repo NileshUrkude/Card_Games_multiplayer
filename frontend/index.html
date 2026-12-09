@@ -2,11 +2,34 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Games</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>TimePass Games</title>
+    <meta
+      name="description"
+      content="Play Rummy, Chourail, Court, 5-3-2, Satte pe Satta and Asta Chamma with friends in a room or against bots. Free, in your browser."
+    />
+    <meta name="theme-color" content="#14532d" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://YOUR-FRONTEND.onrender.com/" />
+
+    <meta property="og:title" content="Card Games" />
+    <meta
+      property="og:description"
+      content="Rummy, Chourail, Court, 5-3-2, Satte pe Satta and Asta Chamma. Play with friends or bots."
+    />
+    <meta property="og:type" content="website" />
+
+    <!-- A card-game icon, so no image file is needed -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%83%8F%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- Start the connection to the game server early (replace with your backend address) -->
+    <link rel="preconnect" href="https://YOUR-BACKEND.onrender.com" />
   </head>
   <body>
+    <noscript>Please turn on JavaScript to play these games.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

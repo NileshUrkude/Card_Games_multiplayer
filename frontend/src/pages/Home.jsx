@@ -8,7 +8,7 @@ const BOARD_GAMES = ["asta_chamma"];
 
 // Each tile shows the image frontend/public/games/<id>.png, cropped to one fixed square size.
 // If that image is missing, the tile shows the text from the server instead.
-function GameImage({ id, fallback }) {
+function GameImage({ id, fallback, alt }) {
   const [missing, setMissing] = useState(false);
 
   if (missing) {
@@ -17,13 +17,15 @@ function GameImage({ id, fallback }) {
   return (
     <img
       src={`/games/${id}.png`}
-      alt=""
+      alt={alt}
+      width={512}
+      height={512}
+      loading="lazy"
       onError={() => setMissing(true)}
       className="h-full w-full object-cover"
     />
   );
 }
-
 export default function Home() {
   // Start with the last list we saw, so tiles appear at once on repeat visits
   const [games, setGames] = useState(cachedGames);
@@ -80,7 +82,7 @@ export default function Home() {
       className="flex flex-col items-center rounded-xl bg-green-800 p-3 text-white shadow"
     >
       <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-black/20">
-        <GameImage id={g.id} fallback={g.icon} />
+          <GameImage id={g.id} fallback={g.icon} alt={g.name} />
       </div>
       <span className="mt-2 text-sm font-semibold">{g.name}</span>
     </button>

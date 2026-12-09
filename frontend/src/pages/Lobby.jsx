@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { roomSocketUrl } from "../api";
 import Loader from "../components/Loader";
 import RoomBar from "../components/RoomBar";
 import WaitingSeats from "../components/WaitingSeats";
 import { displayRoom } from "../components/roomLabels";
-import SatteTable from "../games/satte_pe_satta/SatteTable";
-import FiveThreeTwoTable from "../games/five_three_two/FiveThreeTwoTable";
-import AstaTable from "../games/asta_chamma/AstaTable";
-import CourtTable from "../games/court/CourtTable";
-import RummyTable from "../games/rummy/RummyTable";
-import ChourailTable from "../games/chourail/ChourailTable";
+
+const SatteTable = lazy(() => import("../games/satte_pe_satta/SatteTable"));
+const FiveThreeTwoTable = lazy(() => import("../games/five_three_two/FiveThreeTwoTable"));
+const AstaTable = lazy(() => import("../games/asta_chamma/AstaTable"));
+const CourtTable = lazy(() => import("../games/court/CourtTable"));
+const RummyTable = lazy(() => import("../games/rummy/RummyTable"));
+const ChourailTable = lazy(() => import("../games/chourail/ChourailTable"));
 
 // Which table screen belongs to which game
 const TABLES = {
@@ -130,7 +131,9 @@ export default function Lobby() {
       {/* The game table. The wrapper gives every game the same maximum width on desktop. */}
       {Table && (
         <div className="[&>div]:!max-w-2xl">
-          <Table room={displayRoom(room)} send={send} />
+          <Suspense fallback={<Loader text="Loading game..." />}>
+            <Table room={displayRoom(room)} send={send} />
+          </Suspense>
         </div>
       )}
     </div>

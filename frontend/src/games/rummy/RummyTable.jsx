@@ -314,25 +314,63 @@ export default function RummyTable({ room, send }) {
               onClick={(e) => {
                 if (!e.target.closest("[data-card]")) placeSelected({ to: "group", index: i });
               }}
-              className={"mr-4 flex shrink-0 cursor-pointer flex-col " + (over === zone ? "opacity-90" : "")}
+              className={"mr-3 flex shrink-0 cursor-pointer flex-col " + (over === zone ? "opacity-90" : "")}
             >
-              <div className="flex items-end">{g.map((c, k) => cardEl(c, k, -14))}</div>
+              {/* Group title above the cards, like Chourail */}
+              <p
+                className={
+                  "mb-0.5 text-center text-[9px] font-bold " +
+                  (st.ok ? "text-green-300" : "text-red-300")
+                }
+              >
+                Group {i + 1} · {st.ok ? "Valid" : "Not correct"}
+              </p>
+
+              {/* The cards of this group, smaller */}
+              <div className="flex items-end">
+                {g.map((c, k) => (
+                  <div
+                    key={c}
+                    data-card
+                    onPointerDown={(e) => pressCard(e, c)}
+                    className={"shrink-0 touch-none select-none " + (drag && drag.card === c ? "opacity-40" : "")}
+                    style={{ marginLeft: k === 0 ? 0 : -12 }}
+                  >
+                    <div className={"relative rounded-md " + (gs.drawn_card === c ? "ring-4 ring-blue-500" : "")}>
+                      <Card
+                        code={c}
+                        size="xs"
+                        style={{ width: 28, height: 42 }}
+                        playable={sel.includes(c)}
+                        highlight={isJoker(c)}
+                      />
+                      {isJoker(c) && (
+                        <span className="pointer-events-none absolute -left-1 -top-2 text-[10px] drop-shadow">🃏</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* The coloured line: green = valid, red = not correct */}
               <div className={"mt-1 h-1 rounded-full " + (st.ok ? "bg-green-500" : "bg-red-500")} />
-              {/* Takes every card of this group back to the loose cards */}
+
+              {/* Returns every card of this group to the loose cards */}
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  placeCards(g, { to: "loose" });
+                  act({ do: "arrange", groups: groups.filter((_, k) => k !== i) });
+                  setSelected([]);
                 }}
-                className="mt-1 rounded bg-white/20 px-1 text-[9px] font-bold text-white"
+                className="mt-1 rounded bg-white/20 px-2 text-[9px] font-bold text-white"
               >
-                ✕ Remove group
+                Remove
               </button>
             </div>
           );
         })}
-        
+                
         {/* Loose cards: same row. Tap the area to take selected cards out of their groups. */}
         <div
           data-drop="loose"
