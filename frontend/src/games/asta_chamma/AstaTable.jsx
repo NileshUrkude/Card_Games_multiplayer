@@ -50,8 +50,8 @@ function Chip({ color, size, clickable, onClick }) {
   const box =
     size === "single"
       ? "h-5 w-5 border-2 sm:h-6 sm:w-6"
-      : "h-3 w-3 border sm:h-3.5 sm:w-3.5";
-  const star = size === "single" ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-2 w-2";
+      : "h-5 w-5 border sm:h-5 sm:w-5";
+  const star = size === "single" ? "h-3 w-3 sm:h-4 sm:w-4" : "h-3 w-3";
   return (
     <button
       type="button"

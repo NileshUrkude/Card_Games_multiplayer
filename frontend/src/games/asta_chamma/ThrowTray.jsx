@@ -33,7 +33,7 @@ const KEYFRAMES = `
 function Shell({ open, flipping, tick, index }) {
   return (
     <div
-      className="w-25 shrink-0 sm:w-30"
+      className="w-25 shrink-0 sm:w-20"
       style={{
         animation: flipping ? `cowrieShake 0.35s ease-in-out ${index * 0.05}s infinite` : "none",
       }}
